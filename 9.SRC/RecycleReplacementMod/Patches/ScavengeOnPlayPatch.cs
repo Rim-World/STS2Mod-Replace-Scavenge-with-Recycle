@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
@@ -19,6 +20,14 @@ namespace RecycleReplacementMod.Patches;
 [HarmonyPatch(typeof(Scavenge), "OnPlay")]
 public static class ScavengeOnPlayPatch
 {
+    /// <summary>
+    /// 110 及更低版本 CardCmd.Exhaust 返回 Task；111+ 返回 Task&lt;CardPileAddResult?&gt;。
+    /// GetMethod 按参数类型查找、返回类型不参与匹配，运行时自动命中当前版本的真实签名，
+    /// 因此一个 DLL 即可同时适配 107/110（老逻辑）与 111+（新逻辑），切版本无需重新构建。
+    /// </summary>
+    private static readonly MethodInfo? ExhaustMethod =
+        typeof(CardCmd).GetMethod("Exhaust", new[] { typeof(PlayerChoiceContext), typeof(CardModel), typeof(bool), typeof(bool) });
+
     private static bool Prefix(
         PlayerChoiceContext choiceContext,
         CardPlay cardPlay,
@@ -56,7 +65,11 @@ public static class ScavengeOnPlayPatch
             ? instance.Owner!.PlayerCombatState!.Energy
             : selected.EnergyCost.GetWithModifiers(CostModifiers.All);
 
-        await CardCmd.Exhaust(choiceContext, selected);
+        if (ExhaustMethod != null)
+        {
+            // 静态方法 Invoke 第一参数为 null；返回 Task 或 Task&lt;CardPileAddResult?&gt; 均可强转 Task await
+            await (Task)ExhaustMethod.Invoke(null, new object[] { choiceContext, selected, false, false })!;
+        }
 
         if (energy > 0)
         {
