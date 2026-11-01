@@ -42,4 +42,4 @@
 
 ### 变更
 
-- 仓库整理：源码移入 `9.SRC/`，文档按 AGENTS.md 规范重新编号并补全 `4.SDD`、`5.ChangeLog`、`10.OUTPUT`、`PRIVACY`、`TMP`、`TOOLS` 骨架。未改动任何代码。
+- 仓库整理：源码移入 `9.SRC/`，文档按 AGENTS.md 规范重新编号并补全 `4.SDD`、`5.ChangeLog`、`10.OUTPUT`、`PRIVACY`、`TMP`、`TOOLS` 骨架。未改动任何代码。（提交 `dff4aa6`）
